@@ -118,7 +118,6 @@
             background: #222;
             color: #4ade80;
             border: 4px solid #4ade80;
-            /* Flex layout for internal scrolling */
             display: flex;
             flex-direction: column;
         }
@@ -134,7 +133,7 @@
 
         @media (max-width: 600px) {
             .puzzle-container {
-                width: 85vw; /* Slightly smaller to ensure fit */
+                width: 85vw;
                 height: 85vw;
             }
             .puzzle-piece {
@@ -143,7 +142,6 @@
         }
     </style>
 </head>
-<!-- FIX: Changed h-screen to h-[100dvh] to fix mobile browser bar issue -->
 <body class="h-[100dvh] w-screen flex flex-col items-center justify-center bg-zinc-900 select-none">
 
     <div class="scanlines"></div>
@@ -159,13 +157,13 @@
             </div>
         </header>
 
-        <!-- Dynamic Content Area (Takes all available space) -->
+        <!-- Dynamic Content Area -->
         <main id="screen-content" class="flex-1 flex flex-col relative overflow-y-auto">
             <!-- Content injected via JS -->
         </main>
 
-        <!-- Footer / NPC Dialog Area (Fixed to bottom, auto height) -->
-        <div id="npc-area" class="shrink-0 bg-black border-t-4 border-green-500 p-3 flex flex-col hidden pb-6"> <!-- Added pb-6 for mobile safety -->
+        <!-- Footer / NPC Dialog Area -->
+        <div id="npc-area" class="shrink-0 bg-black border-t-4 border-green-500 p-3 flex flex-col hidden pb-6">
             <div class="flex items-start gap-3 h-full">
                 <!-- Avatar -->
                 <div class="w-16 h-16 sm:w-20 sm:h-20 bg-green-900 border-2 border-green-500 shrink-0 relative overflow-hidden">
@@ -178,12 +176,9 @@
                     
                     <!-- Dialog Box -->
                     <div class="dialog-box flex-1 p-2 relative">
-                        <!-- Scrollable Text Area -->
                         <div class="overflow-y-auto max-h-[100px] text-lg font-sans leading-tight pr-1 mb-8">
                             <span id="typewriter-text" class="cursor"></span>
                         </div>
-                        
-                        <!-- Floating Button (Always visible inside box) -->
                         <button id="dialog-next-btn" class="absolute bottom-2 right-2 text-black bg-green-500 px-6 py-2 hover:bg-green-400 text-base font-bold hidden shadow-[2px_2px_0px_#fff] active:translate-y-1">
                             NEXT ►
                         </button>
@@ -203,8 +198,11 @@
                     <h2 class="text-4xl font-bold mb-2">ART TREK</h2>
                     <p class="text-xl">Restore the Masterpieces.</p>
                 </div>
-                <button onclick="app.startGame()" class="pixel-btn px-8 py-4 text-2xl font-bold hover:scale-105 active:scale-95 transition-all">START JOURNEY</button>
-                <p class="mt-4 text-gray-400 text-sm">Sarawak • Paris • NYC</p>
+                <button onclick="app.startGame()" class="pixel-btn px-8 py-4 text-2xl font-bold hover:scale-105 active:scale-95 transition-all mb-8">START JOURNEY</button>
+                <p class="text-gray-400 text-sm">Sarawak • Paris • NYC</p>
+                
+                <!-- NEW RESET BUTTON -->
+                <button onclick="app.resetData()" class="mt-8 text-xs text-red-500 border border-red-900 bg-black/50 px-2 py-1 rounded hover:bg-red-900 hover:text-white transition">⚠ RESET DATA</button>
             </div>
         </div>
     </template>
@@ -220,8 +218,6 @@
 
     <template id="tpl-game">
         <div class="flex flex-col items-center justify-start h-full p-2 bg-zinc-800 fade-in w-full">
-            
-            <!-- Stats -->
             <div class="flex justify-between w-full mb-2 px-2">
                 <div class="text-left">
                     <span class="text-green-400 block text-xs uppercase">Location</span>
@@ -233,21 +229,17 @@
                 </div>
             </div>
 
-            <!-- Reference Image Area -->
             <div class="mb-4 flex flex-col items-center group relative z-20 shrink-0">
                 <div class="relative cursor-pointer transition-transform transform active:scale-95" onclick="app.toggleGuide()">
                     <div class="absolute -top-3 -right-3 bg-yellow-400 text-black text-xs font-bold px-2 py-1 rounded-full shadow border border-black z-30">🔍 ZOOM</div>
                     <img id="guide-img" src="" class="w-24 h-24 object-cover border-4 border-white shadow-xl bg-black">
                 </div>
-                
-                <!-- Full Screen Overlay -->
                 <div id="guide-overlay" class="fixed inset-0 bg-black/95 z-[1000] hidden flex flex-col items-center justify-center p-4 backdrop-blur-sm" onclick="app.toggleGuide()">
                     <img id="guide-img-large" src="" class="max-w-full max-h-[80vh] border-2 border-white shadow-2xl object-contain">
                     <p class="text-white mt-4 bg-zinc-800 px-4 py-2 rounded-full border border-gray-600 animate-pulse text-sm">Tap to close</p>
                 </div>
             </div>
             
-            <!-- Puzzle Board -->
             <div class="relative mb-2 flex-1 flex flex-col justify-center items-center w-full">
                 <div id="puzzle-board" class="puzzle-container relative"></div>
             </div>
@@ -302,9 +294,6 @@
     </template>
 
     <script>
-        /**
-         * Game Data
-         */
         const GAME_DATA = [
             {
                 id: 'sarawak',
@@ -344,7 +333,7 @@
                     { x: 60, y: 20, text: 'These swirls follow complex mathematical principles of turbulent flow.' }
                 ]
             },
-                        {
+            {
                 id: 'wayangkulit',
                 location: 'Kelantan, Malaysia',
                 title: 'Wayang Kulit (Shadow Play)',
@@ -389,7 +378,7 @@
                 artist: 'Traditional Kite Masters',
                 desc: 'An intricately designed Malaysian kite named after the crescent moon shape of its lower section.',
                 culture: 'Flying the Wau is a celebration of the harvest. It is not just a toy; it is a marvel of aerodynamics and art. A "busur" (bow) attached to the head makes a rhythmic humming sound when flown.',
-                imageUrl: 'images/wau.JPG',
+                imageUrl: 'images/wau.jpg',
                 npc: {
                     name: 'Pak Hassan',
                     avatar: 'https://api.dicebear.com/7.x/pixel-art/svg?seed=Hassan',
@@ -497,6 +486,14 @@
                     unlockedLevels: this.state.unlockedLevels,
                     completedGallery: this.state.completedGallery
                 }));
+            }
+
+            // New Function to Reset Data
+            resetData() {
+                if(confirm("Are you sure? This will delete all progress to fix the level order.")) {
+                    localStorage.removeItem('artTrekSave');
+                    location.reload();
+                }
             }
 
             // --- Navigation ---
@@ -637,7 +634,7 @@
                     const row = Math.floor(imgIndex / 3);
                     const col = imgIndex % 3;
                     div.style.backgroundImage = `url('${imageUrl}')`;
-                    // Fix background sizing for mobile
+                    
                     const size = window.innerWidth <= 600 ? '85vw' : '300px';
                     const offset = window.innerWidth <= 600 ? (window.innerWidth * 0.85 / 3) : 100;
                     
