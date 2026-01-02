@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- Referrer policy to help with image loading from external sources -->
+    <meta name="referrer" content="no-referrer">
+    <title>Art Trek: The Curator's Journey</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pixel-bg: #2d2d2d;
+            --pixel-accent: #4ade80;
+            --pixel-border: #000;
+        }
+        body {
+            font-family: 'VT323', monospace;
+            background-color: #1a1a1a;
+            color: #fff;
+            overflow: hidden; /* Prevent scrolling during drag */
+            touch-action: none;
+        }
+        
+        /* Pixel Art Styling */
+        .pixel-box {
+            background: #fff;
+            border: 4px solid var(--pixel-border);
+            box-shadow: 4px 4px 0px rgba(0,0,0,0.5);
+            image-rendering: pixelated;
+        }
+        
+        .pixel-btn {
+            background: var(--pixel-accent);
+            color: #000;
+            border: 4px solid #000;
+            box-shadow: 4px 4px 0px #000;
+            transition: transform 0.1s, box-shadow 0.1s;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 1.2rem;
+        }
+        
+        .pixel-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px #000;
+        }
+
+        .pixel-btn:disabled {
+            background: #888;
+            cursor: not-allowed;
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px #000;
+        }
+
+        /* Puzzle Grid */
+        .puzzle-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 2px;
+            background: #000;
+            border: 4px solid #fff;
+            width: 300px;
+            height: 300px;
+            margin: 0 auto;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+        }
+
+        .puzzle-piece {
+            background-size: 300px 300px; /* Forces image to fit the 300px container logic */
+            cursor: grab;
+            position: relative;
+            background-repeat: no-repeat;
+        }
+        
+        .puzzle-piece:active {
+            cursor: grabbing;
+            z-index: 10;
+        }
+
+        .puzzle-piece.dragging {
+            opacity: 0.5;
+            border: 2px dashed #fff;
+        }
+
+        /* Scanline effect for retro feel */
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        /* Hotspots */
+        .hotspot {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background: rgba(239, 68, 68, 0.8);
+            border: 2px solid #fff;
+            border-radius: 50%;
+            animation: pulse 1s infinite;
+            cursor: pointer;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1.2); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        /* Typewriter Cursor */
+        .cursor::after {
+            content: '▋';
+            animation: blink 1s infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Dialog Box */
+        .dialog-box {
+            background: #222;
+            color: #4ade80;
+            border: 4px solid #4ade80;
+            min-height: 100px;
+        }
+
+        /* Animations */
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Gallery Grid */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 1rem;
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 600px) {
+            .puzzle-container {
+                width: 90vw;
+                height: 90vw;
+            }
+            .puzzle-piece {
+                background-size: 90vw 90vw;
+            }
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col items-center justify-center bg-zinc-900 select-none">
+
+    <div class="scanlines"></div>
+
+    <!-- Main Game Container -->
+    <div id="game-app" class="relative w-full max-w-md h-full max-h-[900px] flex flex-col bg-zinc-800 overflow-hidden shadow-2xl border-x-4 border-zinc-950">
+        
+        <!-- Header -->
+        <header class="bg-black p-4 flex justify-between items-center border-b-4 border-green-500 z-10 shrink-0">
+            <h1 class="text-2xl text-green-400">ART TREK <span class="text-xs text-white block">Play, puzzle, and learn about the world's greatest art.</span></h1>
+            <div class="flex gap-2">
+                <button onclick="app.showGallery()" class="text-white hover:text-green-400 text-sm border border-white px-2 py-1">MY GALLERY</button>
+            </div>
+        </header>
+
+        <!-- Dynamic Content Area -->
+        <main id="screen-content" class="flex-1 flex flex-col relative overflow-y-auto">
+            <!-- Content injected via JS -->
+        </main>
+
+        <!-- Footer / NPC Dialog Area -->
+        <div id="npc-area" class="h-1/3 min-h-[180px] shrink-0 bg-black border-t-4 border-green-500 p-4 flex flex-col hidden">
+            <div class="flex items-start gap-4 h-full">
+                <div class="w-20 h-20 bg-green-900 border-2 border-green-500 shrink-0 relative overflow-hidden">
+                    <img id="npc-avatar" src="" class="w-full h-full object-cover pixelated" alt="NPC">
+                </div>
+                <div class="flex-1 flex flex-col h-full">
+                    <h3 id="npc-name" class="text-yellow-400 text-lg mb-1">NPC Name</h3>
+                    <div class="dialog-box flex-1 p-2 text-lg overflow-y-auto font-sans leading-tight">
+                        <span id="typewriter-text" class="cursor"></span>
+                    </div>
+                    <button id="dialog-next-btn" class="self-end text-black bg-green-500 px-4 py-1 mt-2 hover:bg-green-400 text-sm font-bold hidden shadow-[2px_2px_0px_#fff]">NEXT ►</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Templates -->
+    <template id="tpl-start">
+        <div class="flex flex-col items-center justify-center h-full bg-[url('https://images.unsplash.com/photo-1544967082-d9d25d867d66?q=80&w=800&auto=format&fit=crop')] bg-cover bg-center relative">
+            <div class="absolute inset-0 bg-black/70"></div>
+            <div class="z-10 text-center p-6 fade-in">
+                <div class="mb-8 pixel-box p-4 bg-white text-black transform rotate-1">
+                    <h2 class="text-4xl font-bold mb-2">ART TREK</h2>
+                    <p class="text-xl">Restore the Masterpieces.</p>
+                </div>
+                <button onclick="app.startGame()" class="pixel-btn px-8 py-4 text-2xl font-bold hover:scale-105">START JOURNEY</button>
+                <p class="mt-4 text-gray-400 text-sm">Sarawak • Paris • NYC</p>
+            </div>
+        </div>
+    </template>
+
+    <template id="tpl-map">
+        <div class="flex flex-col items-center justify-center h-full bg-slate-800 p-4 fade-in">
+            <h2 class="text-2xl text-yellow-400 mb-4 text-center">WORLD MAP</h2>
+            <div class="grid gap-4 w-full max-w-xs h-full overflow-y-auto pb-4">
+                <!-- Levels will be injected here -->
+                <div id="level-list" class="flex flex-col gap-3"></div>
+            </div>
+        </div>
+    </template>
+
+    <template id="tpl-game">
+        <div class="flex flex-col items-center justify-start h-full p-4 bg-zinc-800 fade-in">
+            
+            <!-- Stats -->
+            <div class="flex justify-between w-full mb-4 px-2">
+                <div class="text-left">
+                    <span class="text-green-400 block text-xs uppercase">Location</span>
+                    <span id="game-location" class="text-white text-lg leading-none block"></span>
+                </div>
+                <div class="text-right">
+                    <span class="text-yellow-400 block text-xs uppercase">Moves</span>
+                    <span id="game-moves" class="text-white text-lg leading-none block">0</span>
+                </div>
+            </div>
+
+            <!-- Reference Image Area -->
+            <div class="mb-6 flex flex-col items-center group relative z-20">
+                <div class="relative cursor-pointer transition-transform transform hover:scale-105" onclick="app.toggleGuide()">
+                    <div class="absolute -top-3 -right-3 bg-yellow-400 text-black text-xs font-bold px-2 py-0.5 rounded-full shadow border border-black z-30">🔍 ZOOM</div>
+                    <img id="guide-img" src="" class="w-28 h-28 object-cover border-4 border-white shadow-xl bg-black">
+                </div>
+                <p class="text-gray-500 text-xs mt-2 uppercase tracking-wide">Target Image</p>
+                
+                <!-- Full Screen Overlay -->
+                <div id="guide-overlay" class="fixed inset-0 bg-black/95 z-[1000] hidden flex flex-col items-center justify-center p-4 backdrop-blur-sm" onclick="app.toggleGuide()">
+                    <img id="guide-img-large" src="" class="max-w-full max-h-[80vh] border-2 border-white shadow-2xl object-contain">
+                    <p class="text-white mt-4 bg-zinc-800 px-4 py-2 rounded-full border border-gray-600 animate-pulse">Tap anywhere to close</p>
+                </div>
+            </div>
+            
+            <!-- Puzzle Board -->
+            <div class="relative mb-4 flex-1 flex flex-col justify-center">
+                <div id="puzzle-board" class="puzzle-container relative"></div>
+            </div>
+
+            <p class="text-gray-400 text-center text-sm mb-2">Drag pieces to swap.</p>
+            
+            <button onclick="app.giveUp()" class="text-red-500 text-sm underline pb-4">Return to Map</button>
+        </div>
+    </template>
+
+    <template id="tpl-appreciation">
+        <div class="flex flex-col h-full bg-zinc-900 fade-in overflow-y-auto pb-8">
+            <div class="relative w-full h-64 sm:h-80 bg-black shrink-0">
+                <img id="result-img" src="" class="w-full h-full object-contain">
+                <div id="hotspot-container" class="absolute inset-0"></div>
+            </div>
+            
+            <div class="p-6">
+                <h2 id="art-title" class="text-3xl text-yellow-400 mb-1 leading-none"></h2>
+                <h3 id="art-artist" class="text-xl text-green-400 mb-4"></h3>
+                
+                <div class="pixel-box p-4 text-black mb-6">
+                    <p id="art-desc" class="text-lg leading-tight"></p>
+                </div>
+
+                <div class="bg-gray-800 p-3 rounded border-l-4 border-blue-500 mb-6">
+                    <p class="text-blue-300 text-sm uppercase font-bold mb-1">Cultural Significance</p>
+                    <p id="art-culture" class="text-sm"></p>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <a id="download-btn" href="#" target="_blank" class="pixel-btn text-center py-3 text-sm flex items-center justify-center gap-2">
+                        <span>⬇️</span> Download Wallpaper
+                    </a>
+                    <button onclick="app.returnToMap()" class="bg-transparent border border-white text-white py-2 hover:bg-white hover:text-black transition">CONTINUE JOURNEY</button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="tpl-gallery">
+        <div class="flex flex-col h-full bg-zinc-900 p-4 fade-in overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl text-green-400">MY COLLECTION</h2>
+                <button onclick="app.returnToMap()" class="text-sm border border-white px-2 py-1">CLOSE</button>
+            </div>
+            <div id="gallery-container" class="gallery-grid">
+                <!-- Gallery Items -->
+            </div>
+            <p id="empty-gallery-msg" class="text-center text-gray-500 mt-10 hidden">No artifacts collected yet.</p>
+        </div>
+    </template>
+
+    <script>
+        /**
+         * Game Data
+         */
+        const GAME_DATA = [
+            {
+                id: 'sarawak',
+                location: 'Sarawak, Malaysia',
+                title: 'Pua Kumbu (The Sacred Blanket)',
+                artist: 'Iban Master Weavers',
+                desc: 'A traditional patterned multicolored ceremonial cotton cloth used by the Iban people in Sarawak.',
+                culture: 'Pua Kumbu is more than just cloth; it is a spiritual vessel. The weaver catches the soul of the pattern from their dreams. It is used in birth, marriage, and funeral rites.',
+                imageUrl: 'images/puakumbu.jpg', 
+                npc: {
+                    name: 'Aki Gawai',
+                    avatar: 'https://api.dicebear.com/7.x/pixel-art/svg?seed=Aki',
+                    intro: 'Welcome back to Bintulu, my child. Before you see the world, look at what we have here. This is our soul.',
+                    win: 'Excellent! You have woven the threads of our ancestors. Never forget where you come from.'
+                },
+                hotspots: [
+                    { x: 50, y: 50, text: 'The "Buah" (Fruit) is the central motif, often representing spirits or nature.' },
+                    { x: 20, y: 80, text: 'The red color traditionally comes from the "Engkudu" root.' }
+                ]
+            },
+            {
+                id: 'vangogh',
+                location: 'Saint-Rémy, France',
+                title: 'The Starry Night',
+                artist: 'Vincent van Gogh',
+                desc: 'Painted in 1889 from his asylum room. It is one of the most recognized paintings in Western art.',
+                culture: 'The swirling sky represents the artist\'s turbulent mind, yet the village below is peaceful. It shows how art can transform pain into beauty.',
+                imageUrl: 'images/thestarrynight.jpg',
+                npc: {
+                    name: 'Vincent',
+                    avatar: 'https://api.dicebear.com/7.x/pixel-art/svg?seed=Vincent',
+                    intro: 'The night is more alive than the day... but it is spinning! Can you help me fix the stars?',
+                    win: 'Ah, the stars... they spin with such energy! You have found the order in the chaos.'
+                },
+                hotspots: [
+                    { x: 20, y: 60, text: 'The dark cypress tree represents mourning, connecting earth and sky.' },
+                    { x: 60, y: 20, text: 'These swirls follow complex mathematical principles of turbulent flow.' }
+                ]
+            },
+            {
+                id: 'monet',
+                location: 'Giverny, France',
+                title: 'Water Lilies',
+                artist: 'Claude Monet',
+                desc: 'A series of approximately 250 oil paintings depicting Monet\'s flower garden at his home in Giverny.',
+                culture: 'Monet removed the horizon line to immerse the viewer completely in the water and reflection. This was a radical move in art history.',
+                imageUrl: 'images/waterlilies.jpg',
+                npc: {
+                    name: 'Pierre',
+                    avatar: 'https://api.dicebear.com/7.x/pixel-art/svg?seed=Pierre',
+                    intro: 'Bonjour! The light changes so fast in my garden. Help me capture this moment before the sun sets!',
+                    win: 'Magnifique! You see not just the flower, but the reflection of the sky.'
+                },
+                hotspots: [
+                    { x: 50, y: 70, text: 'The water surface acts as a mirror for the sky.' },
+                    { x: 20, y: 30, text: 'He used loose, broken brushstrokes to capture the vibration of light.' }
+                ]
+            },
+            {
+                id: 'picasso',
+                location: 'Barcelona, Spain',
+                title: 'Cubist Composition',
+                artist: 'Pablo Picasso (Style)',
+                desc: 'Cubism broke objects into geometric shapes and showed them from multiple viewpoints at once.',
+                culture: 'Picasso and Braque invented Cubism to reject the tradition that art must copy nature. They showed that a painting is a constructed object, not a window.',
+                imageUrl: 'images/picasso.jpg',
+                npc: {
+                    name: 'Pablo',
+                    avatar: 'https://api.dicebear.com/7.x/pixel-art/svg?seed=Pablo',
+                    intro: 'Why look at a face from one angle? I want to see the front and the side at the same time!',
+                    win: 'You see? The world is made of cubes, cones, and cylinders. You have broken reality perfectly.'
+                },
+                hotspots: [
+                    { x: 40, y: 40, text: 'Faces are often split to show profile and frontal views simultaneously.' },
+                    { x: 70, y: 70, text: 'Flat geometric planes replace traditional depth and perspective.' }
+                ]
+            },
+            {
+                id: 'warhol',
+                location: 'New York, USA',
+                title: 'Pop Art Marilyn',
+                artist: 'Andy Warhol',
+                desc: 'Pop Art used images from advertising and celebrity culture, challenging what "fine art" could be.',
+                culture: 'Warhol used mass-production techniques like screen printing. He showed us that in modern culture, fame is a commodity just like soup.',
+                imageUrl: 'images/andywarhol.jpg',
+                npc: {
+                    name: 'Andy Bot',
+                    avatar: 'https://api.dicebear.com/7.x/pixel-art/svg?seed=Andy',
+                    intro: 'Hey. I like boring things. I like things to be exactly the same. But colorful. Help me print this.',
+                    win: 'Cool. Very cool. Maybe you will be famous for 15 minutes now.'
+                },
+                hotspots: [
+                    { x: 50, y: 50, text: 'Repetition mimics mass manufacturing and advertising.' },
+                    { x: 30, y: 30, text: 'Unnatural, neon colors are used to de-personalize the subject.' }
+                ]
+            },
+            {
+                id: 'basquiat',
+                location: 'Brooklyn, NYC',
+                title: 'Neo-Expressionism',
+                artist: 'Jean-Michel Basquiat',
+                desc: 'A raw, energetic style blending graffiti, poetry, and drawing. It focuses on dichotomies like wealth vs poverty.',
+                culture: 'Basquiat brought graffiti from the subway walls to the high-class art galleries. His work is a powerful commentary on racism and power structures.',
+                imageUrl: 'images/jean.jpg',
+                npc: {
+                    name: 'SAMO',
+                    avatar: 'https://api.dicebear.com/7.x/pixel-art/svg?seed=Samo',
+                    intro: 'The streets are talking. Crown the kings. Cross out the words so you see them better.',
+                    win: 'Boom! The energy is raw. You built a crown out of chaos.'
+                },
+                hotspots: [
+                    { x: 50, y: 20, text: 'The Crown is a famous symbol, elevating Black figures to royalty.' },
+                    { x: 30, y: 60, text: 'Crossed-out text makes you want to read it even more.' }
+                ]
+            }
+        ];
+
+        class ArtTrek {
+            constructor() {
+                this.state = {
+                    currentLevelIndex: 0,
+                    unlockedLevels: [0], // Array of indices
+                    completedGallery: [], // Array of IDs
+                    moves: 0,
+                    isDragging: false
+                };
+                
+                this.els = {
+                    content: document.getElementById('screen-content'),
+                    npcArea: document.getElementById('npc-area'),
+                    npcName: document.getElementById('npc-name'),
+                    npcAvatar: document.getElementById('npc-avatar'),
+                    typewriter: document.getElementById('typewriter-text'),
+                    nextBtn: document.getElementById('dialog-next-btn')
+                };
+
+                this.loadProgress();
+                this.showStartScreen();
+            }
+
+            loadProgress() {
+                const saved = localStorage.getItem('artTrekSave');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    this.state.unlockedLevels = parsed.unlockedLevels || [0];
+                    this.state.completedGallery = parsed.completedGallery || [];
+                }
+            }
+
+            saveProgress() {
+                localStorage.setItem('artTrekSave', JSON.stringify({
+                    unlockedLevels: this.state.unlockedLevels,
+                    completedGallery: this.state.completedGallery
+                }));
+            }
+
+            // --- Navigation ---
+
+            showStartScreen() {
+                this.renderTemplate('tpl-start');
+                this.els.npcArea.classList.add('hidden');
+            }
+
+            startGame() {
+                this.showMap();
+            }
+
+            showMap() {
+                this.renderTemplate('tpl-map');
+                this.els.npcArea.classList.add('hidden');
+                
+                const list = document.getElementById('level-list');
+                GAME_DATA.forEach((level, index) => {
+                    const isUnlocked = this.state.unlockedLevels.includes(index);
+                    const isCompleted = this.state.completedGallery.includes(level.id);
+                    
+                    const btn = document.createElement('div');
+                    btn.className = `pixel-box p-3 flex justify-between items-center cursor-pointer transition hover:bg-gray-100 ${!isUnlocked ? 'opacity-50 grayscale pointer-events-none' : ''}`;
+                    
+                    let statusIcon = isCompleted ? '✅' : (isUnlocked ? '🔓' : '🔒');
+                    
+                    btn.innerHTML = `
+                        <div class="overflow-hidden">
+                            <div class="text-xs text-gray-500 uppercase tracking-widest">${level.location}</div>
+                            <div class="font-bold text-black text-lg">${level.title}</div>
+                            <div class="text-xs text-blue-600">${level.artist}</div>
+                        </div>
+                        <div class="text-2xl ml-2">${statusIcon}</div>
+                    `;
+                    
+                    if (isUnlocked) {
+                        btn.onclick = () => this.enterLevel(index);
+                    }
+                    
+                    list.appendChild(btn);
+                });
+            }
+
+            showGallery() {
+                this.renderTemplate('tpl-gallery');
+                this.els.npcArea.classList.add('hidden');
+                const container = document.getElementById('gallery-container');
+                const emptyMsg = document.getElementById('empty-gallery-msg');
+
+                let count = 0;
+                GAME_DATA.forEach(art => {
+                    if (this.state.completedGallery.includes(art.id)) {
+                        count++;
+                        const card = document.createElement('div');
+                        card.className = 'bg-black border-2 border-green-500 p-2 flex flex-col items-center cursor-pointer hover:border-white transition';
+                        card.innerHTML = `
+                            <img src="${art.imageUrl}" class="w-full h-24 object-cover mb-2 border border-gray-700">
+                            <div class="text-xs text-center text-white truncate w-full font-bold">${art.title}</div>
+                        `;
+                        card.onclick = () => this.showAppreciation(art, true);
+                        container.appendChild(card);
+                    }
+                });
+
+                if (count === 0) {
+                    emptyMsg.classList.remove('hidden');
+                }
+            }
+
+            returnToMap() {
+                this.showMap();
+            }
+
+            // --- Level Logic ---
+
+            enterLevel(index) {
+                this.state.currentLevelIndex = index;
+                const levelData = GAME_DATA[index];
+                
+                this.els.npcArea.classList.remove('hidden');
+                this.els.npcName.innerText = levelData.npc.name;
+                this.els.npcAvatar.src = levelData.npc.avatar;
+                
+                this.typewrite(levelData.npc.intro, () => {
+                    this.els.nextBtn.classList.remove('hidden');
+                    this.els.nextBtn.onclick = () => {
+                        this.startPuzzle(levelData);
+                    };
+                });
+
+                this.els.content.innerHTML = `<div class="w-full h-full bg-black flex flex-col items-center justify-center text-green-500 animate-pulse">
+                    <span class="text-4xl mb-2">LOADING</span>
+                    <span class="text-xs">RETRIEVING ARTIFACT...</span>
+                </div>`;
+            }
+
+            startPuzzle(levelData) {
+                this.els.npcArea.classList.add('hidden');
+                this.renderTemplate('tpl-game');
+                
+                document.getElementById('game-location').innerText = levelData.location;
+                // Set images for both the thumbnail and the large overlay
+                document.getElementById('guide-img').src = levelData.imageUrl;
+                document.getElementById('guide-img-large').src = levelData.imageUrl;
+
+                this.initPuzzleGame(levelData.imageUrl);
+            }
+
+            toggleGuide() {
+                const overlay = document.getElementById('guide-overlay');
+                if (overlay) {
+                    if (overlay.classList.contains('hidden')) {
+                        overlay.classList.remove('hidden');
+                    } else {
+                        overlay.classList.add('hidden');
+                    }
+                }
+            }
+
+            // --- Puzzle Engine ---
+
+            initPuzzleGame(imageUrl) {
+                const container = document.getElementById('puzzle-board');
+                container.innerHTML = '';
+                this.state.moves = 0;
+                document.getElementById('game-moves').innerText = '0';
+
+                let pieces = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+                pieces = pieces.sort(() => Math.random() - 0.5);
+
+                pieces.forEach((imgIndex, currentPos) => {
+                    const div = document.createElement('div');
+                    div.className = 'puzzle-piece';
+                    div.draggable = true;
+                    div.dataset.currentPos = currentPos;
+                    div.dataset.imgIndex = imgIndex;
+                    
+                    const row = Math.floor(imgIndex / 3);
+                    const col = imgIndex % 3;
+                    div.style.backgroundImage = `url('${imageUrl}')`;
+                    div.style.backgroundPosition = `-${col * 100}px -${row * 100}px`;
+
+                    this.addDragEvents(div);
+                    this.addTouchEvents(div);
+
+                    container.appendChild(div);
+                });
+            }
+
+            addDragEvents(el) {
+                el.addEventListener('dragstart', (e) => {
+                    e.dataTransfer.setData('text/plain', e.target.dataset.currentPos);
+                    e.target.classList.add('dragging');
+                });
+
+                el.addEventListener('dragend', (e) => {
+                    e.target.classList.remove('dragging');
+                });
+
+                el.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                });
+
+                el.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    const originPos = e.dataTransfer.getData('text/plain');
+                    const targetPos = e.target.dataset.currentPos;
+                    if (originPos && originPos !== targetPos) {
+                        this.swapPieces(originPos, targetPos);
+                    }
+                });
+            }
+
+            addTouchEvents(el) {
+                let touchStartX = 0;
+                let touchStartY = 0;
+                let draggedEl = null;
+
+                el.addEventListener('touchstart', (e) => {
+                    touchStartX = e.touches[0].clientX;
+                    touchStartY = e.touches[0].clientY;
+                    draggedEl = e.target;
+                    draggedEl.classList.add('dragging');
+                }, {passive: false});
+
+                el.addEventListener('touchend', (e) => {
+                    if(!draggedEl) return;
+                    draggedEl.classList.remove('dragging');
+                    
+                    const touch = e.changedTouches[0];
+                    const dropTarget = document.elementFromPoint(touch.clientX, touch.clientY);
+                    
+                    if (dropTarget && dropTarget.classList.contains('puzzle-piece') && dropTarget !== draggedEl) {
+                        this.swapPieces(draggedEl.dataset.currentPos, dropTarget.dataset.currentPos);
+                    }
+                    draggedEl = null;
+                });
+            }
+
+            swapPieces(pos1, pos2) {
+                const container = document.getElementById('puzzle-board');
+                const pieces = Array.from(container.children);
+                
+                const el1 = pieces.find(p => p.dataset.currentPos == pos1);
+                const el2 = pieces.find(p => p.dataset.currentPos == pos2);
+                
+                if (!el1 || !el2) return;
+
+                const placeholder = document.createElement('div');
+                container.insertBefore(placeholder, el2);
+                container.insertBefore(el2, el1);
+                container.insertBefore(el1, placeholder);
+                container.removeChild(placeholder);
+
+                el1.dataset.currentPos = pos2;
+                el2.dataset.currentPos = pos1;
+
+                this.state.moves++;
+                document.getElementById('game-moves').innerText = this.state.moves;
+
+                this.checkWin();
+            }
+
+            checkWin() {
+                const container = document.getElementById('puzzle-board');
+                const pieces = Array.from(container.children);
+                
+                const isSolved = pieces.every((p, index) => {
+                    return parseInt(p.dataset.imgIndex) === index;
+                });
+
+                if (isSolved) {
+                    setTimeout(() => this.handleLevelComplete(), 500);
+                }
+            }
+
+            handleLevelComplete() {
+                const levelData = GAME_DATA[this.state.currentLevelIndex];
+                
+                if (!this.state.completedGallery.includes(levelData.id)) {
+                    this.state.completedGallery.push(levelData.id);
+                }
+                const nextLevel = this.state.currentLevelIndex + 1;
+                if (nextLevel < GAME_DATA.length && !this.state.unlockedLevels.includes(nextLevel)) {
+                    this.state.unlockedLevels.push(nextLevel);
+                }
+                this.saveProgress();
+
+                this.els.content.innerHTML = '';
+                this.els.npcArea.classList.remove('hidden');
+                this.els.nextBtn.classList.add('hidden');
+                
+                this.typewrite(levelData.npc.win, () => {
+                    this.els.nextBtn.innerText = "VIEW ARTWORK";
+                    this.els.nextBtn.classList.remove('hidden');
+                    this.els.nextBtn.onclick = () => {
+                        this.showAppreciation(levelData);
+                    };
+                });
+            }
+
+            // --- Appreciation Screen ---
+
+            showAppreciation(data, fromGallery = false) {
+                this.els.npcArea.classList.add('hidden');
+                this.renderTemplate('tpl-appreciation');
+
+                document.getElementById('result-img').src = data.imageUrl;
+                document.getElementById('art-title').innerText = data.title;
+                document.getElementById('art-artist').innerText = data.artist;
+                document.getElementById('art-desc').innerText = data.desc;
+                document.getElementById('art-culture').innerText = data.culture;
+                
+                const dlBtn = document.getElementById('download-btn');
+                dlBtn.href = data.imageUrl;
+                dlBtn.download = `${data.title.replace(/\s/g, '_')}_Wallpaper.jpg`;
+
+                const hsContainer = document.getElementById('hotspot-container');
+                data.hotspots.forEach(hs => {
+                    const dot = document.createElement('div');
+                    dot.className = 'hotspot';
+                    dot.style.left = hs.x + '%';
+                    dot.style.top = hs.y + '%';
+                    dot.innerHTML = '!';
+                    
+                    dot.onclick = (e) => {
+                        e.stopPropagation();
+                        alert(`💡 Insight: ${hs.text}`);
+                    };
+                    hsContainer.appendChild(dot);
+                });
+
+                if (fromGallery) {
+                    const backBtn = document.querySelector('button[onclick="app.returnToMap()"]');
+                    backBtn.innerText = "BACK TO GALLERY";
+                    backBtn.onclick = () => this.showGallery();
+                }
+            }
+
+            giveUp() {
+                if(confirm("Are you sure you want to leave this puzzle?")) {
+                    this.showMap();
+                }
+            }
+
+            // --- Utilities ---
+
+            renderTemplate(id) {
+                const tpl = document.getElementById(id);
+                this.els.content.innerHTML = '';
+                this.els.content.appendChild(tpl.content.cloneNode(true));
+            }
+
+            typewrite(text, callback) {
+                this.els.typewriter.innerText = '';
+                let i = 0;
+                if (this.typeInterval) clearInterval(this.typeInterval);
+                this.els.nextBtn.classList.add('hidden');
+                
+                this.typeInterval = setInterval(() => {
+                    this.els.typewriter.innerText += text.charAt(i);
+                    i++;
+                    if (i >= text.length) {
+                        clearInterval(this.typeInterval);
+                        if (callback) callback();
+                    }
+                }, 30);
+            }
+        }
+
+        // Initialize
+        const app = new ArtTrek();
+        
+        window.addEventListener('dragover', e => e.preventDefault());
+        window.addEventListener('drop', e => e.preventDefault());
+
+    </script>
+</body>
+</html>
