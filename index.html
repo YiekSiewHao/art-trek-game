@@ -3,7 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <!-- Referrer policy to help with image loading from external sources -->
     <meta name="referrer" content="no-referrer">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎨</text></svg>">
     <title>Art Trek: The Curator's Journey</title>
@@ -19,7 +18,7 @@
             font-family: 'VT323', monospace;
             background-color: #1a1a1a;
             color: #fff;
-            overflow: hidden; /* Prevent scrolling during drag */
+            overflow: hidden; 
             touch-action: none;
         }
         
@@ -47,13 +46,6 @@
             box-shadow: 2px 2px 0px #000;
         }
 
-        .pixel-btn:disabled {
-            background: #888;
-            cursor: not-allowed;
-            transform: translate(2px, 2px);
-            box-shadow: 2px 2px 0px #000;
-        }
-
         /* Puzzle Grid */
         .puzzle-container {
             display: grid;
@@ -69,7 +61,7 @@
         }
 
         .puzzle-piece {
-            background-size: 300px 300px; /* Forces image to fit the 300px container logic */
+            background-size: 300px 300px; 
             cursor: grab;
             position: relative;
             background-repeat: no-repeat;
@@ -85,7 +77,6 @@
             border: 2px dashed #fff;
         }
 
-        /* Scanline effect for retro feel */
         .scanlines {
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
@@ -95,7 +86,6 @@
             z-index: 999;
         }
 
-        /* Hotspots */
         .hotspot {
             position: absolute;
             width: 24px;
@@ -118,45 +108,43 @@
             100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
         }
 
-        /* Typewriter Cursor */
         .cursor::after {
             content: '▋';
             animation: blink 1s infinite;
         }
         @keyframes blink { 50% { opacity: 0; } }
 
-        /* Dialog Box */
         .dialog-box {
             background: #222;
             color: #4ade80;
             border: 4px solid #4ade80;
-            min-height: 100px;
+            /* Flex layout for internal scrolling */
+            display: flex;
+            flex-direction: column;
         }
 
-        /* Animations */
         .fade-in { animation: fadeIn 0.5s ease-in; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-        /* Gallery Grid */
         .gallery-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
             gap: 1rem;
         }
 
-        /* Mobile Adjustments */
         @media (max-width: 600px) {
             .puzzle-container {
-                width: 90vw;
-                height: 90vw;
+                width: 85vw; /* Slightly smaller to ensure fit */
+                height: 85vw;
             }
             .puzzle-piece {
-                background-size: 90vw 90vw;
+                background-size: 85vw 85vw;
             }
         }
     </style>
 </head>
-<body class="h-screen w-screen flex flex-col items-center justify-center bg-zinc-900 select-none">
+<!-- FIX: Changed h-screen to h-[100dvh] to fix mobile browser bar issue -->
+<body class="h-[100dvh] w-screen flex flex-col items-center justify-center bg-zinc-900 select-none">
 
     <div class="scanlines"></div>
 
@@ -165,29 +153,41 @@
         
         <!-- Header -->
         <header class="bg-black p-4 flex justify-between items-center border-b-4 border-green-500 z-10 shrink-0">
-            <h1 class="text-2xl text-green-400">ART TREK <span class="text-xs text-white block">Play, puzzle, and learn about the world's greatest art.</span></h1>
+            <h1 class="text-2xl text-green-400 leading-none">ART TREK <span class="text-[10px] text-white block mt-1">Play, puzzle, learn.</span></h1>
             <div class="flex gap-2">
-                <button onclick="app.showGallery()" class="text-white hover:text-green-400 text-sm border border-white px-2 py-1">MY GALLERY</button>
+                <button onclick="app.showGallery()" class="text-white hover:text-green-400 text-xs border border-white px-2 py-2 active:bg-white active:text-black">MY GALLERY</button>
             </div>
         </header>
 
-        <!-- Dynamic Content Area -->
+        <!-- Dynamic Content Area (Takes all available space) -->
         <main id="screen-content" class="flex-1 flex flex-col relative overflow-y-auto">
             <!-- Content injected via JS -->
         </main>
 
-        <!-- Footer / NPC Dialog Area -->
-        <div id="npc-area" class="h-1/3 min-h-[180px] shrink-0 bg-black border-t-4 border-green-500 p-4 flex flex-col hidden">
-            <div class="flex items-start gap-4 h-full">
-                <div class="w-20 h-20 bg-green-900 border-2 border-green-500 shrink-0 relative overflow-hidden">
+        <!-- Footer / NPC Dialog Area (Fixed to bottom, auto height) -->
+        <div id="npc-area" class="shrink-0 bg-black border-t-4 border-green-500 p-3 flex flex-col hidden pb-6"> <!-- Added pb-6 for mobile safety -->
+            <div class="flex items-start gap-3 h-full">
+                <!-- Avatar -->
+                <div class="w-16 h-16 sm:w-20 sm:h-20 bg-green-900 border-2 border-green-500 shrink-0 relative overflow-hidden">
                     <img id="npc-avatar" src="" class="w-full h-full object-cover pixelated" alt="NPC">
                 </div>
-                <div class="flex-1 flex flex-col h-full">
-                    <h3 id="npc-name" class="text-yellow-400 text-lg mb-1">NPC Name</h3>
-                    <div class="dialog-box flex-1 p-2 text-lg overflow-y-auto font-sans leading-tight">
-                        <span id="typewriter-text" class="cursor"></span>
+                
+                <!-- Text and Button Container -->
+                <div class="flex-1 flex flex-col min-h-[140px]">
+                    <h3 id="npc-name" class="text-yellow-400 text-lg mb-1 leading-none">NPC Name</h3>
+                    
+                    <!-- Dialog Box -->
+                    <div class="dialog-box flex-1 p-2 relative">
+                        <!-- Scrollable Text Area -->
+                        <div class="overflow-y-auto max-h-[100px] text-lg font-sans leading-tight pr-1 mb-8">
+                            <span id="typewriter-text" class="cursor"></span>
+                        </div>
+                        
+                        <!-- Floating Button (Always visible inside box) -->
+                        <button id="dialog-next-btn" class="absolute bottom-2 right-2 text-black bg-green-500 px-6 py-2 hover:bg-green-400 text-base font-bold hidden shadow-[2px_2px_0px_#fff] active:translate-y-1">
+                            NEXT ►
+                        </button>
                     </div>
-                    <button id="dialog-next-btn" class="self-end text-black bg-green-500 px-4 py-1 mt-2 hover:bg-green-400 text-sm font-bold hidden shadow-[2px_2px_0px_#fff]">NEXT ►</button>
                 </div>
             </div>
         </div>
@@ -198,12 +198,12 @@
     <template id="tpl-start">
         <div class="flex flex-col items-center justify-center h-full bg-[url('https://images.unsplash.com/photo-1544967082-d9d25d867d66?q=80&w=800&auto=format&fit=crop')] bg-cover bg-center relative">
             <div class="absolute inset-0 bg-black/70"></div>
-            <div class="z-10 text-center p-6 fade-in">
-                <div class="mb-8 pixel-box p-4 bg-white text-black transform rotate-1">
+            <div class="z-10 text-center p-6 fade-in w-full">
+                <div class="mb-8 pixel-box p-4 bg-white text-black transform rotate-1 mx-auto max-w-[280px]">
                     <h2 class="text-4xl font-bold mb-2">ART TREK</h2>
                     <p class="text-xl">Restore the Masterpieces.</p>
                 </div>
-                <button onclick="app.startGame()" class="pixel-btn px-8 py-4 text-2xl font-bold hover:scale-105">START JOURNEY</button>
+                <button onclick="app.startGame()" class="pixel-btn px-8 py-4 text-2xl font-bold hover:scale-105 active:scale-95 transition-all">START JOURNEY</button>
                 <p class="mt-4 text-gray-400 text-sm">Sarawak • Paris • NYC</p>
             </div>
         </div>
@@ -212,21 +212,20 @@
     <template id="tpl-map">
         <div class="flex flex-col items-center justify-center h-full bg-slate-800 p-4 fade-in">
             <h2 class="text-2xl text-yellow-400 mb-4 text-center">WORLD MAP</h2>
-            <div class="grid gap-4 w-full max-w-xs h-full overflow-y-auto pb-4">
-                <!-- Levels will be injected here -->
+            <div class="grid gap-4 w-full max-w-xs h-full overflow-y-auto pb-4 content-start">
                 <div id="level-list" class="flex flex-col gap-3"></div>
             </div>
         </div>
     </template>
 
     <template id="tpl-game">
-        <div class="flex flex-col items-center justify-start h-full p-4 bg-zinc-800 fade-in">
+        <div class="flex flex-col items-center justify-start h-full p-2 bg-zinc-800 fade-in w-full">
             
             <!-- Stats -->
-            <div class="flex justify-between w-full mb-4 px-2">
+            <div class="flex justify-between w-full mb-2 px-2">
                 <div class="text-left">
                     <span class="text-green-400 block text-xs uppercase">Location</span>
-                    <span id="game-location" class="text-white text-lg leading-none block"></span>
+                    <span id="game-location" class="text-white text-md leading-none block truncate max-w-[150px]"></span>
                 </div>
                 <div class="text-right">
                     <span class="text-yellow-400 block text-xs uppercase">Moves</span>
@@ -235,33 +234,32 @@
             </div>
 
             <!-- Reference Image Area -->
-            <div class="mb-6 flex flex-col items-center group relative z-20">
-                <div class="relative cursor-pointer transition-transform transform hover:scale-105" onclick="app.toggleGuide()">
-                    <div class="absolute -top-3 -right-3 bg-yellow-400 text-black text-xs font-bold px-2 py-0.5 rounded-full shadow border border-black z-30">🔍 ZOOM</div>
-                    <img id="guide-img" src="" class="w-28 h-28 object-cover border-4 border-white shadow-xl bg-black">
+            <div class="mb-4 flex flex-col items-center group relative z-20 shrink-0">
+                <div class="relative cursor-pointer transition-transform transform active:scale-95" onclick="app.toggleGuide()">
+                    <div class="absolute -top-3 -right-3 bg-yellow-400 text-black text-xs font-bold px-2 py-1 rounded-full shadow border border-black z-30">🔍 ZOOM</div>
+                    <img id="guide-img" src="" class="w-24 h-24 object-cover border-4 border-white shadow-xl bg-black">
                 </div>
-                <p class="text-gray-500 text-xs mt-2 uppercase tracking-wide">Target Image</p>
                 
                 <!-- Full Screen Overlay -->
                 <div id="guide-overlay" class="fixed inset-0 bg-black/95 z-[1000] hidden flex flex-col items-center justify-center p-4 backdrop-blur-sm" onclick="app.toggleGuide()">
                     <img id="guide-img-large" src="" class="max-w-full max-h-[80vh] border-2 border-white shadow-2xl object-contain">
-                    <p class="text-white mt-4 bg-zinc-800 px-4 py-2 rounded-full border border-gray-600 animate-pulse">Tap anywhere to close</p>
+                    <p class="text-white mt-4 bg-zinc-800 px-4 py-2 rounded-full border border-gray-600 animate-pulse text-sm">Tap to close</p>
                 </div>
             </div>
             
             <!-- Puzzle Board -->
-            <div class="relative mb-4 flex-1 flex flex-col justify-center">
+            <div class="relative mb-2 flex-1 flex flex-col justify-center items-center w-full">
                 <div id="puzzle-board" class="puzzle-container relative"></div>
             </div>
 
-            <p class="text-gray-400 text-center text-sm mb-2">Drag pieces to swap.</p>
+            <p class="text-gray-400 text-center text-xs mb-2">Drag pieces to swap.</p>
             
-            <button onclick="app.giveUp()" class="text-red-500 text-sm underline pb-4">Return to Map</button>
+            <button onclick="app.giveUp()" class="text-red-500 text-sm underline pb-4 p-2">Return to Map</button>
         </div>
     </template>
 
     <template id="tpl-appreciation">
-        <div class="flex flex-col h-full bg-zinc-900 fade-in overflow-y-auto pb-8">
+        <div class="flex flex-col h-full bg-zinc-900 fade-in overflow-y-auto pb-10">
             <div class="relative w-full h-64 sm:h-80 bg-black shrink-0">
                 <img id="result-img" src="" class="w-full h-full object-contain">
                 <div id="hotspot-container" class="absolute inset-0"></div>
@@ -280,11 +278,11 @@
                     <p id="art-culture" class="text-sm"></p>
                 </div>
 
-                <div class="flex flex-col gap-3">
-                    <a id="download-btn" href="#" target="_blank" class="pixel-btn text-center py-3 text-sm flex items-center justify-center gap-2">
+                <div class="flex flex-col gap-3 pb-8">
+                    <a id="download-btn" href="#" target="_blank" class="pixel-btn text-center py-4 text-sm flex items-center justify-center gap-2">
                         <span>⬇️</span> Download Wallpaper
                     </a>
-                    <button onclick="app.returnToMap()" class="bg-transparent border border-white text-white py-2 hover:bg-white hover:text-black transition">CONTINUE JOURNEY</button>
+                    <button onclick="app.returnToMap()" class="bg-transparent border border-white text-white py-4 hover:bg-white hover:text-black transition uppercase">Continue Journey</button>
                 </div>
             </div>
         </div>
@@ -294,7 +292,7 @@
         <div class="flex flex-col h-full bg-zinc-900 p-4 fade-in overflow-y-auto">
             <div class="flex justify-between items-center mb-6">
                 <h2 class="text-3xl text-green-400">MY COLLECTION</h2>
-                <button onclick="app.returnToMap()" class="text-sm border border-white px-2 py-1">CLOSE</button>
+                <button onclick="app.returnToMap()" class="text-sm border border-white px-4 py-2">CLOSE</button>
             </div>
             <div id="gallery-container" class="gallery-grid">
                 <!-- Gallery Items -->
@@ -311,7 +309,7 @@
             {
                 id: 'sarawak',
                 location: 'Sarawak, Malaysia',
-                title: 'Pua Kumbu (The Sacred Blanket)',
+                title: 'Pua Kumbu',
                 artist: 'Iban Master Weavers',
                 desc: 'A traditional patterned multicolored ceremonial cotton cloth used by the Iban people in Sarawak.',
                 culture: 'Pua Kumbu is more than just cloth; it is a spiritual vessel. The weaver catches the soul of the pattern from their dreams. It is used in birth, marriage, and funeral rites.',
@@ -319,7 +317,7 @@
                 npc: {
                     name: 'Aki Gawai',
                     avatar: 'https://api.dicebear.com/7.x/pixel-art/svg?seed=Aki',
-                    intro: 'Welcome back to Bintulu, my child. Before you see the world, look at what we have here. This is our soul.',
+                    intro: 'Welcome back to Bintulu. Before you see the world, look at what we have here. This is our soul.',
                     win: 'Excellent! You have woven the threads of our ancestors. Never forget where you come from.'
                 },
                 hotspots: [
@@ -428,8 +426,8 @@
             constructor() {
                 this.state = {
                     currentLevelIndex: 0,
-                    unlockedLevels: [0], // Array of indices
-                    completedGallery: [], // Array of IDs
+                    unlockedLevels: [0], 
+                    completedGallery: [], 
                     moves: 0,
                     isDragging: false
                 };
@@ -563,7 +561,6 @@
                 this.renderTemplate('tpl-game');
                 
                 document.getElementById('game-location').innerText = levelData.location;
-                // Set images for both the thumbnail and the large overlay
                 document.getElementById('guide-img').src = levelData.imageUrl;
                 document.getElementById('guide-img-large').src = levelData.imageUrl;
 
@@ -602,7 +599,12 @@
                     const row = Math.floor(imgIndex / 3);
                     const col = imgIndex % 3;
                     div.style.backgroundImage = `url('${imageUrl}')`;
-                    div.style.backgroundPosition = `-${col * 100}px -${row * 100}px`;
+                    // Fix background sizing for mobile
+                    const size = window.innerWidth <= 600 ? '85vw' : '300px';
+                    const offset = window.innerWidth <= 600 ? (window.innerWidth * 0.85 / 3) : 100;
+                    
+                    div.style.backgroundSize = `${size} ${size}`;
+                    div.style.backgroundPosition = `-${col * offset}px -${row * offset}px`;
 
                     this.addDragEvents(div);
                     this.addTouchEvents(div);
